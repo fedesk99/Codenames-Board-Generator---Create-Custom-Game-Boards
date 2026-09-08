@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Codenames — Tablero</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" type="image/jpg" href="https://www.ultraboardgames.com/codenames/gfx/key.jpg">
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red:    #D94040;
+    --red-l:  #F9E5E5;
+    --red-t:  #8B1A1A;
+    --blue:   #2C6FBF;
+    --blue-l: #E2EDF8;
+    --blue-t: #0D2F57;
+    --tan:    #B8A98A;
+    --tan-l:  #F2EDE4;
+    --tan-t:  #5C4E37;
+    --blk:    #1A1A1A;
+    --blk-l:  #D0CFCE;
+    --bg:     #F5F0E8;
+    --surface: #FFFFFF;
+    --text:   #1A1614;
+    --muted:  #7A6F65;
+    --border: rgba(0,0,0,0.10);
+    --radius: 10px;
+    --radius-sm: 8px;
+    --ctrl-h: 46px;
+    --gap: 8px;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  header {
+    background: var(--blk);
+    color: #F5F0E8;
+    padding: 14px 20px;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    letter-spacing: -0.01em;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  header h1 {
+    font-size: 20px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  header span {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: rgba(245,240,232,0.45);
+    letter-spacing: 0.06em;
+  }
+
+  .main {
+    flex: 1;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 480px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .col-left, .col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  /* Desktop / wide viewport: config + seed on the left, board on the right */
+  @media (min-width: 760px) {
+    .header-inner {
+      max-width: 1040px;
+    }
+
+    .main {
+      max-width: 1040px;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      align-items: start;
+      gap: 20px;
+      padding: 28px 24px;
+    }
+
+    .col-left {
+      position: sticky;
+      top: 24px;
+    }
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 16px;
+  }
+
+  .card-title {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.10em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: var(--gap);
+    margin-bottom: 12px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .field label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .field input {
+    width: 100%;
+    height: var(--ctrl-h);
+    padding: 0 8px;
+    font-size: 18px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    text-align: center;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color 0.15s;
+  }
+
+  .field input:focus {
+    border-color: var(--blk);
+  }
+
+  /* hide spinners */
+  .field input::-webkit-outer-spin-button,
+  .field input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .field input[type=number] { -moz-appearance: textfield; }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--gap);
+  }
+
+  button {
+    height: var(--ctrl-h);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 0 10px;
+    transition: transform 0.1s, opacity 0.15s;
+  }
+
+  button:active { transform: scale(0.97); }
+
+  .btn-std {
+    background: var(--bg);
+    color: var(--muted);
+    border: 1.5px solid var(--border);
+  }
+
+  .btn-gen {
+    background: var(--blk);
+    color: #F5F0E8;
+  }
+
+  .error {
+    font-size: 12px;
+    color: var(--red);
+    font-weight: 500;
+    text-align: center;
+    display: none;
+    padding-top: 10px;
+  }
+
+  /* BADGES */
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .badge-red   { background: var(--red-l);  color: var(--red-t); }
+  .badge-blue  { background: var(--blue-l); color: var(--blue-t); }
+  .badge-tan   { background: var(--tan-l);  color: var(--tan-t); }
+  .badge-black { background: #1A1A1A;        color: #F5F0E8; }
+  .badge-start {
+    background: var(--blk);
+    color: #F5F0E8;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    margin-left: auto;
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* GRID */
+  .grid-wrap {
+    overflow: hidden;
+  }
+
+  #board {
+    display: grid;
+    gap: 5px;
+    width: 100%;
+  }
+
+  .cell {
+    border-radius: var(--radius-sm);
+    aspect-ratio: 1.55;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    transition: transform 0.1s;
+    cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .cell:active { transform: scale(0.94); }
+
+  .cell-red   { background: var(--red);  color: #FFF; }
+  .cell-blue  { background: var(--blue); color: #FFF; }
+  .cell-tan   { background: var(--tan-l); color: var(--tan-t); border: 1px solid rgba(0,0,0,0.08); }
+  .cell-black { background: var(--blk);  color: rgba(255,255,255,0.6); }
+
+  /* LEGEND */
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .leg {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .leg-dot {
+    width: 11px; height: 11px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  /* SEED */
+  .seed-row {
+    display: flex;
+    gap: var(--gap);
+  }
+
+  .seed-row input {
+    flex: 1;
+    min-width: 0;
+    height: var(--ctrl-h);
+    padding: 0 10px;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+  }
+
+  .btn-copy, .btn-load {
+    height: var(--ctrl-h);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 0 16px;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.15s;
+  }
+
+  .btn-copy:active, .btn-load:active { transform: scale(0.96); }
+
+  .btn-copy {
+    background: var(--blk);
+    color: #F5F0E8;
+  }
+
+  .btn-copy.copied {
+    background: var(--blue);
+  }
+
+  .btn-load {
+    background: var(--blk);
+    color: #F5F0E8;
+  }
+
+  .seed-current {
+    margin-bottom: 12px;
+  }
+
+  footer {
+    text-align: center;
+    padding: 16px;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    font-family: 'DM Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <h1>Codenames</h1>
+    <span>GENERADOR DE TABLERO</span>
+  </div>
+</header>
+
+<div class="main">
+
+  <div class="col-left">
+    <div class="card">
+      <div class="card-title">Configuración</div>
+      <div class="controls-grid">
+        <div class="field">
+          <label>Filas</label>
+          <input type="number" id="rows" value="5" min="2" max="12" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>Columnas</label>
+          <input type="number" id="cols" value="5" min="2" max="12" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>Asesinos</label>
+          <input type="number" id="killers" value="1" min="0" max="5" inputmode="numeric">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-std" onclick="loadStandard()">↺ Estándar</button>
+        <button class="btn-gen" onclick="generate()">Generar →</button>
+      </div>
+      <div class="error" id="error"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Cargar desde semilla</div>
+      <div class="seed-row">
+        <input type="text" id="seed-input" placeholder="Pegá una semilla acá..." spellcheck="false" autocapitalize="off" autocorrect="off">
+        <button class="btn-load" onclick="loadSeedBoard()">Cargar</button>
+      </div>
+      <div class="error" id="seed-error"></div>
+    </div>
+  </div>
+
+  <div class="col-right">
+    <div class="card" id="result-card" style="display:none">
+      <div class="badges" id="badges"></div>
+      <div class="seed-row seed-current">
+        <input type="text" id="seed-value" readonly spellcheck="false">
+        <button class="btn-copy" id="copy-btn" onclick="copySeed()">Copiar</button>
+      </div>
+      <div class="grid-wrap">
+        <div id="board"></div>
+      </div>
+    </div>
+
+    <div class="card" id="legend-card" style="display:none">
+      <div class="legend">
+        <div class="leg"><div class="leg-dot" style="background:var(--red)"></div>Rojo</div>
+        <div class="leg"><div class="leg-dot" style="background:var(--blue)"></div>Azul</div>
+        <div class="leg"><div class="leg-dot" style="background:var(--tan-l);border:1px solid rgba(0,0,0,0.12)"></div>Neutral</div>
+        <div class="leg"><div class="leg-dot" style="background:var(--blk)"></div>Asesino</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Toca "Generar" para un nuevo tablero</footer>
+
+<script>
+function loadStandard() {
+  document.getElementById('rows').value = 5;
+  document.getElementById('cols').value = 5;
+  document.getElementById('killers').value = 1;
+  generate();
+}
+
+function generate() {
+  const rows    = parseInt(document.getElementById('rows').value) || 0;
+  const cols    = parseInt(document.getElementById('cols').value) || 0;
+  const killers = parseInt(document.getElementById('killers').value);
+  const errEl   = document.getElementById('error');
+  errEl.style.display = 'none';
+
+  if (rows < 2 || rows > 12 || cols < 2 || cols > 12) {
+    errEl.textContent = 'Filas y columnas deben estar entre 2 y 12.';
+    errEl.style.display = 'block'; return;
+  }
+  if (isNaN(killers) || killers < 0 || killers > 5) {
+    errEl.textContent = 'Los asesinos deben estar entre 0 y 5.';
+    errEl.style.display = 'block'; return;
+  }
+
+  const total = rows * cols;
+  const remaining = total - killers;
+
+  if (remaining < 4) {
+    errEl.textContent = 'El tablero es demasiado chico para esa cantidad de asesinos.';
+    errEl.style.display = 'block'; return;
+  }
+
+  let neutral = Math.max(1, Math.round(total * 0.32) - killers);
+  let colorable = remaining - neutral;
+  if (colorable % 2 === 0) { neutral += 1; colorable -= 1; }
+
+  const startColor = Math.random() < 0.5 ? 'red' : 'blue';
+
+  const startCount = Math.floor(colorable / 2) + 1;
+  const otherCount = colorable - startCount;
+
+  const rCount = startColor === 'red' ? startCount : otherCount;
+  const bCount = startColor === 'blue' ? startCount : otherCount;
+
+  const positions = Array.from({length: total}, (_, i) => i);
+  for (let i = positions.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [positions[i], positions[j]] = [positions[j], positions[i]];
+  }
+
+  const cells = Array(total).fill('tan');
+  let offset = 0;
+  for (let i = 0; i < killers; i++) cells[positions[offset++]] = 'black';
+  for (let i = 0; i < rCount;   i++) cells[positions[offset++]] = 'red';
+  for (let i = 0; i < bCount;   i++) cells[positions[offset++]] = 'blue';
+
+  renderBoard({ rows, cols, startColor, cells });
+}
+
+/* ---- SEED ENCODING ----
+   Binary packed: byte0 = rows(4b)<<4 | cols(4b), byte1 = startColor (0=red,1=blue),
+   then cells packed 4-per-byte at 2 bits each (0=tan,1=red,2=blue,3=black).
+   Result is base64, padding stripped, ~3-4x shorter than one-char-per-cell. */
+const CODE_TO_CELL = ['tan', 'red', 'blue', 'black'];
+const CELL_TO_CODE = { tan: 0, red: 1, blue: 2, black: 3 };
+
+function encodeSeed(rows, cols, startColor, cells) {
+  const total = cells.length;
+  const bytes = new Uint8Array(2 + Math.ceil(total / 4));
+  bytes[0] = (rows << 4) | cols;
+  bytes[1] = startColor === 'red' ? 0 : 1;
+  for (let i = 0; i < total; i++) {
+    const code = CELL_TO_CODE[cells[i]];
+    bytes[2 + (i >> 2)] |= code << ((i % 4) * 2);
+  }
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/=+$/, '');
+}
+
+function decodeSeed(seed) {
+  let s = seed.trim().replace(/\s+/g, '');
+  const pad = s.length % 4 === 0 ? 0 : 4 - (s.length % 4);
+  s += '='.repeat(pad);
+
+  let binary;
+  try { binary = atob(s); } catch (e) { throw new Error('Formato inválido'); }
+  if (binary.length < 2) throw new Error('Formato inválido');
+
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+  const rows = bytes[0] >> 4;
+  const cols = bytes[0] & 0x0F;
+  const startColor = bytes[1] === 0 ? 'red' : bytes[1] === 1 ? 'blue' : null;
+  if (!startColor || rows < 2 || rows > 12 || cols < 2 || cols > 12) {
+    throw new Error('Datos inválidos');
+  }
+
+  const total = rows * cols;
+  const expectedBytes = 2 + Math.ceil(total / 4);
+  if (bytes.length !== expectedBytes) throw new Error('Tablero corrupto');
+
+  const cells = [];
+  for (let i = 0; i < total; i++) {
+    const code = (bytes[2 + (i >> 2)] >> ((i % 4) * 2)) & 0x03;
+    cells.push(CODE_TO_CELL[code]);
+  }
+
+  return { rows, cols, startColor, cells };
+}
+
+/* ---- RENDER (shared by generate + load) ---- */
+function renderBoard({ rows, cols, startColor, cells }) {
+  const rCount = cells.filter(c => c === 'red').length;
+  const bCount = cells.filter(c => c === 'blue').length;
+  const nCount = cells.filter(c => c === 'tan').length;
+  const kCount = cells.filter(c => c === 'black').length;
+
+  document.getElementById('rows').value = rows;
+  document.getElementById('cols').value = cols;
+  document.getElementById('killers').value = kCount;
+
+  const board = document.getElementById('board');
+  board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  board.innerHTML = cells.map(c => {
+    const sym = { red: 'R', blue: 'A', tan: '·', black: '✕' }[c];
+    return `<div class="cell cell-${c}">${sym}</div>`;
+  }).join('');
+
+  const startLabel = startColor === 'red' ? 'ROJO ARRANCA' : 'AZUL ARRANCA';
+  document.getElementById('badges').innerHTML = `
+    <div class="badge badge-red"><div class="dot" style="background:var(--red)"></div>${rCount} rojos</div>
+    <div class="badge badge-blue"><div class="dot" style="background:var(--blue)"></div>${bCount} azules</div>
+    <div class="badge badge-tan"><div class="dot" style="background:var(--tan)"></div>${nCount} neutral</div>
+    ${kCount > 0 ? `<div class="badge badge-black"><div class="dot" style="background:#555"></div>${kCount} ✕</div>` : ''}
+    <div class="badge badge-start">${startLabel}</div>
+  `;
+
+  document.getElementById('seed-value').value = encodeSeed(rows, cols, startColor, cells);
+
+  document.getElementById('result-card').style.display = 'block';
+  document.getElementById('legend-card').style.display = 'block';
+  document.getElementById('result-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function copySeed() {
+  const input = document.getElementById('seed-value');
+  const btn = document.getElementById('copy-btn');
+  const finish = (ok) => {
+    const original = 'Copiar';
+    btn.textContent = ok ? '✓ Copiado' : 'Error';
+    btn.classList.toggle('copied', ok);
+    setTimeout(() => { btn.textContent = original; btn.classList.remove('copied'); }, 1400);
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(input.value).then(() => finish(true)).catch(() => {
+      input.select();
+      try { finish(document.execCommand('copy')); } catch (e) { finish(false); }
+    });
+  } else {
+    input.select();
+    try { finish(document.execCommand('copy')); } catch (e) { finish(false); }
+  }
+}
+
+function loadSeedBoard() {
+  const seedErr = document.getElementById('seed-error');
+  seedErr.style.display = 'none';
+
+  const raw = document.getElementById('seed-input').value.trim();
+  if (!raw) {
+    seedErr.textContent = 'Pegá una semilla primero.';
+    seedErr.style.display = 'block';
+    return;
+  }
+
+  try {
+    const data = decodeSeed(raw);
+    if (data.rows < 2 || data.rows > 12 || data.cols < 2 || data.cols > 12) {
+      throw new Error('Dimensiones fuera de rango');
+    }
+    renderBoard(data);
+  } catch (e) {
+    seedErr.textContent = 'Semilla inválida o corrupta.';
+    seedErr.style.display = 'block';
+  }
+}
+
+loadStandard();
+</script>
+</body>
+</html>
